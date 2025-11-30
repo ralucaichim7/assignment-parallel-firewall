@@ -5,6 +5,9 @@
 
 #include <sys/types.h>
 #include <string.h>
+#include <pthread.h>///
+#include <semaphore.h>///
+#include "packet.h"///
 
 typedef struct so_ring_buffer_t {
 	char *data;
@@ -16,6 +19,12 @@ typedef struct so_ring_buffer_t {
 	size_t cap;
 
 	/* TODO: Add syncronization primitives */
+
+	pthread_mutex_t lock; //protejeaza read, write, len
+	sem_t full; //nr de pachete
+	sem_t empty; //nr de locuri libere ale bufferului
+	int stopped; //pachetele au fost trimise -> consumer nu mai asteapta
+
 } so_ring_buffer_t;
 
 int     ring_buffer_init(so_ring_buffer_t *rb, size_t cap);
