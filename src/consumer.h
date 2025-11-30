@@ -5,11 +5,18 @@
 
 #include "ring_buffer.h"
 #include "packet.h"
+#include <pthread.h>
 
 typedef struct so_consumer_ctx_t {
 	struct so_ring_buffer_t *producer_rb;
 
     /* TODO: add synchronization primitives for timestamp ordering */
+	int fd_out;
+
+	pthread_mutex_t *order_lock;
+	pthread_cond_t *order_cond;
+
+	unsigned long *next_timestamp;
 } so_consumer_ctx_t;
 
 int create_consumers(pthread_t *tids,
