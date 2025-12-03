@@ -5,9 +5,9 @@
 
 #include <sys/types.h>
 #include <string.h>
-#include <pthread.h>///
-#include <semaphore.h>///
-#include "packet.h"///
+#include <pthread.h>
+#include <semaphore.h>
+#include "packet.h"
 
 typedef struct so_ring_buffer_t {
 	char *data;
@@ -25,6 +25,7 @@ typedef struct so_ring_buffer_t {
 	sem_t empty; //nr de locuri libere ale bufferului
 	int stopped; //pachetele au fost trimise -> consumer nu mai asteapta
 
+	unsigned long cons_count;///N-ca sa vad cate pachete s-au consumat!!
 } so_ring_buffer_t;
 
 int     ring_buffer_init(so_ring_buffer_t *rb, size_t cap);

@@ -20,6 +20,7 @@ int ring_buffer_init(so_ring_buffer_t *ring, size_t cap)
 	ring->len = 0;
 	ring->stopped = 0;
 	ring->cap = cap;
+	ring->cons_count = 0;//N
 
 	pthread_mutex_init(&ring->lock, NULL);
 
@@ -51,27 +52,29 @@ ssize_t ring_buffer_dequeue(so_ring_buffer_t *ring, void *data, size_t size)
 {
 	/* TODO: Implement ring_buffer_dequeue */
 
-	sem_wait(&ring->full);// consumer asteapta un elem disponibil
-						// daca buffer = gol, consumer doarme aici
-	pthread_mutex_lock(&ring->lock);
+	sem_wait(&ring->full);
+    pthread_mutex_lock(&ring->lock);
 
-	// cand producer a terminat (nu mai sunt pachete) & buff e gol
-	// toti consumerii trebuie sa se opreasca de tot
-	if (ring->len == 0 && ring->stopped) {
-		pthread_mutex_unlock(&ring->lock);
-		sem_post(&ring->full);// trezeste si alti consumatori, altfel deadlock
-		return 0;
-	}
+    if (ring->len == 0 && ring->stopped) {
+        pthread_mutex_unlock(&ring->lock);
+        return 0;
+    }
 
-	memcpy(data, ring->data + ring->read_pos, size);
+    memcpy(data, ring->data + ring->read_pos, PKT_SZ);
 
-	ring->read_pos = (ring->read_pos + PKT_SZ) % ring->cap;
-	ring->len--;
+    if (size >= PKT_SZ + sizeof(unsigned long)) {
+        unsigned long *ticket_ptr = (unsigned long *)((char *)data + PKT_SZ);
+        *ticket_ptr = ring->cons_count;
+    }
 
-	pthread_mutex_unlock(&ring->lock);
-	sem_post(&ring->empty);// anunta producer ca e un loc liber
+    ring->read_pos = (ring->read_pos + PKT_SZ) % ring->cap;
+    ring->len--;
+    ring->cons_count++; //tichetul global
 
-	return size;
+    pthread_mutex_unlock(&ring->lock);
+    sem_post(&ring->empty);
+
+    return size;
 }
 
 void ring_buffer_destroy(so_ring_buffer_t *ring)
