@@ -9,7 +9,6 @@
 #include "ring_buffer.h"
 #include "packet.h"
 #include "utils.h"
-#include "log/log.h"
 
 void *consumer_thread(void *arg)
 {
@@ -59,6 +58,8 @@ int create_consumers(pthread_t *tids,
 
 	if (fp == NULL)
 		return -1;
+
+	setlinebuf(fp);//golire buffer la \n
 
 	pthread_mutex_t *lock = malloc(sizeof(pthread_mutex_t));
 	pthread_cond_t *cond = malloc(sizeof(pthread_cond_t));
