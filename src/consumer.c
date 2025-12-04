@@ -17,7 +17,7 @@ void *consumer_thread(void *arg)
 	so_consumer_ctx_t *ctx = (so_consumer_ctx_t *)arg;
 
 	size_t ext_sz = PKT_SZ + sizeof(unsigned long);
-    char buff[ext_sz];
+	char buff[ext_sz];
 
 	while (1) {
 		ssize_t bd = ring_buffer_dequeue(ctx->producer_rb, buff, ext_sz);
@@ -37,12 +37,10 @@ void *consumer_thread(void *arg)
 		pthread_mutex_lock(ctx->order_lock);
 
 		// astept rândul meu bazat pe tichet, NU pe timestamp-ul din pachet
-        while (my_ticket != *ctx->next_ticket) {
-            pthread_cond_wait(ctx->order_cond, ctx->order_lock);
-        }
+		while (my_ticket != *ctx->next_ticket)
+			pthread_cond_wait(ctx->order_cond, ctx->order_lock);
 
-		fprintf(ctx->out_file, "%s %016lx %lu\n",
-			RES_TO_STR(action), hash, timest);		
+		fprintf(ctx->out_file, "%s %016lx %lu\n", RES_TO_STR(action), hash, timest);	
 
 		(*ctx->next_ticket)++;
 
@@ -58,6 +56,7 @@ int create_consumers(pthread_t *tids,
 					 const char *out_filename)
 {
 	FILE *fp = fopen(out_filename, "w");
+
 	if (fp == NULL)
 		return -1;
 

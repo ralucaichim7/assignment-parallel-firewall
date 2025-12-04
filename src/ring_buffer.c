@@ -42,7 +42,7 @@ ssize_t ring_buffer_enqueue(so_ring_buffer_t *ring, void *data, size_t size)
 	ring->len++;// nr de pachete-pun un pachet
 
 	pthread_mutex_unlock(&ring->lock);
-	sem_post(&ring->full);// anunt consumer ca am elem nou 
+	sem_post(&ring->full);// anunt consumer ca am elem nou
 						// si se deblocheaza sem_wait
 
 	return size;
@@ -53,28 +53,28 @@ ssize_t ring_buffer_dequeue(so_ring_buffer_t *ring, void *data, size_t size)
 	/* TODO: Implement ring_buffer_dequeue */
 
 	sem_wait(&ring->full);
-    pthread_mutex_lock(&ring->lock);
+	pthread_mutex_lock(&ring->lock);
 
-    if (ring->len == 0 && ring->stopped) {
-        pthread_mutex_unlock(&ring->lock);
-        return 0;
-    }
+	if (ring->len == 0 && ring->stopped) {
+		pthread_mutex_unlock(&ring->lock);
+		return 0;
+	}
 
-    memcpy(data, ring->data + ring->read_pos, PKT_SZ);
+	memcpy(data, ring->data + ring->read_pos, PKT_SZ);
 
-    if (size >= PKT_SZ + sizeof(unsigned long)) {
-        unsigned long *ticket_ptr = (unsigned long *)((char *)data + PKT_SZ);
-        *ticket_ptr = ring->cons_count;
-    }
+	if (size >= PKT_SZ + sizeof(unsigned long)) {
+		unsigned long *ticket_ptr = (unsigned long *)((char *)data + PKT_SZ);
+		*ticket_ptr = ring->cons_count;
+	}
 
-    ring->read_pos = (ring->read_pos + PKT_SZ) % ring->cap;
-    ring->len--;
-    ring->cons_count++; //tichetul global
+	ring->read_pos = (ring->read_pos + PKT_SZ) % ring->cap;
+	ring->len--;
+	ring->cons_count++; //tichetul global
 
-    pthread_mutex_unlock(&ring->lock);
-    sem_post(&ring->empty);
+	pthread_mutex_unlock(&ring->lock);
+	sem_post(&ring->empty);
 
-    return size;
+	return size;
 }
 
 void ring_buffer_destroy(so_ring_buffer_t *ring)

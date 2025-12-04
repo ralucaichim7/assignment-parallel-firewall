@@ -70,7 +70,7 @@ int main(int argc, char **argv)
 
 	/* TODO: wait for child threads to finish execution*/
 
-	for(int i = 0; i < threads; i++)
+	for (int i = 0; i < threads; i++)
 		pthread_join(thread_ids[i], NULL);
 
 	free(thread_ids);
