@@ -14,8 +14,8 @@ typedef struct so_consumer_ctx_t {
     /* TODO: add synchronization primitives for timestamp ordering */
 	pthread_mutex_t *order_lock;
 	pthread_cond_t *order_cond;
-
-	unsigned long *next_timestamp;
+	unsigned long *next_ticket;
+	FILE *out_file;
 } so_consumer_ctx_t;
 
 int create_consumers(pthread_t *tids,

@@ -14,16 +14,19 @@
 void *consumer_thread(void *arg)
 {
 	/* TODO: implement consumer thread */
-	so_consumer_ctx_t *ctx = arg;
+	so_consumer_ctx_t *ctx = (so_consumer_ctx_t *)arg;
+
+	size_t ext_sz = PKT_SZ + sizeof(unsigned long);
+    char buff[ext_sz];
 
 	while (1) {
-		char buff[PKT_SZ];
-		ssize_t bd = ring_buffer_dequeue(ctx->producer_rb, buff, PKT_SZ);
+		ssize_t bd = ring_buffer_dequeue(ctx->producer_rb, buff, ext_sz);
 
 		if (bd == 0)
 			return NULL;// th terminat
 
 		so_packet_t *pkt = (so_packet_t *)buff;
+		unsigned long my_ticket = *(unsigned long *)(buff + PKT_SZ);
 
 		//procesare paralela
 		int action = process_packet(pkt);
@@ -33,16 +36,15 @@ void *consumer_thread(void *arg)
 		//ordonez scrierea serial
 		pthread_mutex_lock(ctx->order_lock);
 
-		//if (*ctx->next_timestamp == 0)
-		//	*ctx->next_timestamp = timest;
-
 		// astept rândul meu bazat pe tichet, NU pe timestamp-ul din pachet
-        while (timest != *ctx->next_timestamp) {
+        while (my_ticket != *ctx->next_ticket) {
             pthread_cond_wait(ctx->order_cond, ctx->order_lock);
         }
 
-		log_info("%s %016lx %lu\n", RES_TO_STR(action), hash, timest);
-		(*ctx->next_ticket)++;//N
+		fprintf(ctx->out_file, "%s %016lx %lu\n",
+			RES_TO_STR(action), hash, timest);		
+
+		(*ctx->next_ticket)++;
 
 		//trezesc toate th
 		pthread_cond_broadcast(ctx->order_cond);
@@ -59,15 +61,15 @@ int create_consumers(pthread_t *tids,
 	if (fp == NULL)
 		return -1;
 
-	log_add_fp(fp, LOG_INFO);
+	setlinebuf(fp);// mai rapid ca fflush
 
 	pthread_mutex_t *lock = malloc(sizeof(pthread_mutex_t));
 	pthread_cond_t *cond = malloc(sizeof(pthread_cond_t));
-	unsigned long *next_ts = malloc(sizeof(unsigned long));
+	unsigned long *next_ticket = malloc(sizeof(unsigned long));
 
 	pthread_mutex_init(lock, NULL);
 	pthread_cond_init(cond, NULL);
-	*next_ts = 0;
+	*next_ticket = 0;
 
 	so_consumer_ctx_t *ctx = calloc(num_consumers, sizeof(so_consumer_ctx_t));
 	if (!ctx)
@@ -81,7 +83,8 @@ int create_consumers(pthread_t *tids,
 
 		ctx[i].order_lock = lock;
 		ctx[i].order_cond = cond;
-		ctx[i].next_timestamp = next_ts;
+		ctx[i].next_ticket = next_ticket;//ctx[i].next_timestamp = next_ticket;
+		ctx[i].out_file = fp;
 
 		pthread_create(&tids[i], NULL, (void *(*)(void *))consumer_thread, &ctx[i]);
 	}
