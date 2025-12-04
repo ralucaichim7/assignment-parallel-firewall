@@ -62,9 +62,8 @@ ssize_t ring_buffer_dequeue(so_ring_buffer_t *ring, void *data, size_t size)
 
 	memcpy(data, ring->data + ring->read_pos, PKT_SZ);
 
-		unsigned long *ticket_ptr = (unsigned long *)((char *)data + PKT_SZ);
-		*ticket_ptr = ring->cons_count;
-
+	unsigned long *ticket_ptr = (unsigned long *)((char *)data + PKT_SZ);
+	*ticket_ptr = ring->cons_count;
 
 	ring->read_pos = (ring->read_pos + PKT_SZ) % ring->cap;
 	ring->len--;

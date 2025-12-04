@@ -60,8 +60,6 @@ int create_consumers(pthread_t *tids,
 	if (fp == NULL)
 		return -1;
 
-	setlinebuf(fp);// mai rapid ca fflush
-
 	pthread_mutex_t *lock = malloc(sizeof(pthread_mutex_t));
 	pthread_cond_t *cond = malloc(sizeof(pthread_cond_t));
 	unsigned long *next_ticket = malloc(sizeof(unsigned long));
